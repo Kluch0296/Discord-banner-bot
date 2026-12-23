@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional, Set
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from database import Database
 from config_ui import MainConfigPanel, ConfigDraft
@@ -41,6 +42,8 @@ SUPER_ADMIN_IDS: Set[int] = {348169652087685122}
 # Пользователь, при упоминании которого бот отправляет картинку в текущий чат.
 LORDKORVIN_ID = 367380988939993122
 LORDKORVIN_IMAGE = Path(__file__).resolve().parent / 'assets' / 'lordkorvin.jpg'
+LORDKORVIN_BIRTHDAY_IMAGE = LORDKORVIN_IMAGE.with_name('lordkorvin_birthday.png')
+ALMATY_TIMEZONE = ZoneInfo('Asia/Almaty')
 
 # Кэш настроек гильдий (guild_id -> {'settings': ..., 'cached_at': ...})
 guild_settings_cache: Dict[int, Dict] = {}
@@ -1316,7 +1319,11 @@ async def on_message(message: discord.Message):
 
     if not is_prefix_command and mentions_lordkorvin:
         try:
-            await message.channel.send(file=discord.File(LORDKORVIN_IMAGE))
+            local_date = message.created_at.astimezone(ALMATY_TIMEZONE).date()
+            image = LORDKORVIN_IMAGE
+            if (local_date.month, local_date.day) == (12, 25):
+                image = LORDKORVIN_BIRTHDAY_IMAGE
+            await message.channel.send(file=discord.File(image))
         except Exception:
             # Ошибка отправки картинки не должна отменять независимую
             # обработку команды «Подтянись-ка» в том же сообщении.
